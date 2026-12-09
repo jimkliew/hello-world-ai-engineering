@@ -21,12 +21,13 @@ Usage:
 Output: a printed report and a grades.csv file.
 """
 
+import base64
+import csv
+import json
 import os
 import sys
-import csv
-import base64
-import urllib.request
 import urllib.error
+import urllib.request
 
 API = "https://api.github.com"
 TOKEN = os.environ.get("GITHUB_TOKEN", "")
@@ -47,13 +48,15 @@ RUBRIC = {
 
 def api_get(url):
     """GET a GitHub API URL, returning parsed JSON or None on 404."""
+    if not url.startswith(API + "/"):
+        raise ValueError(f"Refusing to fetch non-GitHub-API URL: {url}")
     req = urllib.request.Request(url)
     req.add_header("Accept", "application/vnd.github+json")
     if TOKEN:
         req.add_header("Authorization", f"Bearer {TOKEN}")
     try:
-        with urllib.request.urlopen(req, timeout=20) as resp:
-            import json
+        # URL is restricted to the https GitHub API above.
+        with urllib.request.urlopen(req, timeout=20) as resp:  # nosec B310  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
             return json.load(resp)
     except urllib.error.HTTPError as e:
         if e.code == 404:
